@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Lint, format, types, coverage, package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: ['20', '22', '24']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  runtimes:
+    name: Bun, Deno and no Node APIs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+      - uses: denoland/setup-deno@v2
+      - run: npm ci && npm run build
+      - name: The library imports nothing from node:* (so it runs in browsers and edge runtimes)
+        run: |
+          if grep -l "from 'node:" dist/*.js | grep -v 'cli'; then
+            echo "Only the CLI may import node: modules." && exit 1
+          fi
+      - name: Same output in Node, Bun and Deno
+        run: |
+          cat > smoke.mjs <<'EOF'
+          import befog, { mask } from './dist/index.js';
+          const text = 'Mail jane@acme.com, card 4242 4242 4242 4242, key ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789';
+          console.log([befog(text), befog(text, { mode: 'fake', key: 'ci' }), mask(text).value].join('\n'));
+          EOF
+          node smoke.mjs > node.txt
+          bun smoke.mjs > bun.txt
+          deno run --allow-read smoke.mjs > deno.txt
+          cat node.txt
+          diff node.txt bun.txt && diff node.txt deno.txt
+
+  action:
+    name: GitHub Action on this repository
+    runs-on: ubuntu-latest
+    env:
+      # Test this commit's build instead of the published package.
+      BEFOG_BIN: node ${{ github.workspace }}/dist/cli.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - name: Write test files
+        run: |
+          mkdir -p "$RUNNER_TEMP/clean"
+          echo 'Reserved test data: jane@example.com, +1 415 555 0123, 192.0.2.10' > "$RUNNER_TEMP/clean/ok.txt"
+          echo 'contact jane@acme.com' > "$RUNNER_TEMP/leak.txt"
+      - name: Passes on reserved test data
+        uses: ./
+        with:
+          paths: ${{ runner.temp }}/clean
+      - name: Fails on a file with personal data
+        id: dirty
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: ${{ runner.temp }}/leak.txt
+      - run: test "${{ steps.dirty.outcome }}" = "failure" && test "${{ steps.dirty.outputs.found }}" = "1"

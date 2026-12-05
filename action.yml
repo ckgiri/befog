@@ -1,0 +1,86 @@
+name: befog personal data and secrets check
+description: Fail the build when personal data or secrets are committed (emails, phones, cards, API keys, tokens...).
+author: ckgiri
+branding:
+  icon: eye-off
+  color: gray-dark
+
+inputs:
+  paths:
+    description: Files and folders to check, separated by spaces or new lines.
+    default: '.'
+  exclude:
+    description: Globs to skip, one per line (e.g. test/fixtures/** or *.snap).
+    default: ''
+  only:
+    description: Only look for these kinds, comma separated (email,phone,card,iban,ssn,ip,jwt,secret,password,private-key...).
+    default: ''
+  skip:
+    description: Ignore these kinds, comma separated. For example "ip" for docs full of server addresses.
+    default: ''
+  allow:
+    description: Values that are fine to commit, one per line (a support address, a public demo key).
+    default: ''
+  private-ips:
+    description: Also report private network addresses such as 10.0.0.1 and 192.168.1.1.
+    default: 'true'
+  version:
+    description: befog version from npm.
+    default: '1'
+
+outputs:
+  found:
+    description: Number of items found.
+    value: ${{ steps.befog.outputs.found }}
+
+runs:
+  using: composite
+  steps:
+    - id: befog
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_EXCLUDE: ${{ inputs.exclude }}
+        INPUT_ONLY: ${{ inputs.only }}
+        INPUT_SKIP: ${{ inputs.skip }}
+        INPUT_ALLOW: ${{ inputs.allow }}
+        INPUT_PRIVATE_IPS: ${{ inputs.private-ips }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: |
+        set +e -uo pipefail # befog exits 1 when it finds something: handle that below, not with -e
+        args=(--check)
+        while IFS= read -r line; do [ -n "$line" ] && args+=(--exclude "$line"); done <<< "$INPUT_EXCLUDE"
+        while IFS= read -r line; do [ -n "$line" ] && args+=(--allow "$line"); done <<< "$INPUT_ALLOW"
+        [ -n "$INPUT_ONLY" ] && args+=(--only "$INPUT_ONLY")
+        [ -n "$INPUT_SKIP" ] && args+=(--skip "$INPUT_SKIP")
+        [ "$INPUT_PRIVATE_IPS" = "false" ] && args+=(--no-private-ips)
+        read -r -a paths <<< "$(echo "$INPUT_PATHS" | tr '\n' ' ')"
+        # BEFOG_BIN lets this repository's CI test its own build instead of the published package.
+        read -r -a bin <<< "${BEFOG_BIN:-npx --yes befog@$INPUT_VERSION}"
+
+        report="$RUNNER_TEMP/befog-report.txt"
+        "${bin[@]}" "${args[@]}" "${paths[@]}" > "$report"
+        code=$?
+        cat "$report"
+        if [ "$code" -eq 1 ]; then
+          found=$(grep -c '' "$report" | awk '{print $1 - 2}')
+          echo "found=$found" >> "$GITHUB_OUTPUT"
+          {
+            echo "### 🌫️ befog found personal data or secrets"
+            echo
+            echo "Values are shown partly hidden. Remove them, or add them to \`allow\` or \`exclude\` if they are meant to be public."
+            echo
+            echo '```'
+            cat "$report"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r line; do
+            # file:line  kind  preview → an annotation on the line in the pull request diff
+            if [[ "$line" =~ ^(.+):([0-9]+)\ \ ([a-z-]+)\ +(.*)$ ]]; then
+              echo "::error file=${BASH_REMATCH[1]},line=${BASH_REMATCH[2]},title=befog: ${BASH_REMATCH[3]}::${BASH_REMATCH[4]}"
+            fi
+          done < "$report"
+        else
+          echo "found=0" >> "$GITHUB_OUTPUT"
+        fi
+        exit "$code"

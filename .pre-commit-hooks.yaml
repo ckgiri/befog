@@ -1,0 +1,6 @@
+- id: befog
+  name: befog
+  description: Find personal data and secrets (emails, phones, cards, API keys, tokens) in staged files.
+  entry: befog --check
+  language: node
+  types: [text]

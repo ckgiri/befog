@@ -1,0 +1,25 @@
+name: 🐛 Bug report
+description: befog crashed, changed something it should not, or printed something confusing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or code, and output
+      description: Use made-up values. Never paste real personal data or real secrets.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: befog, runtime and OS versions
+      placeholder: befog 1.0.0, Node 22.12.0 (or Bun, Deno, a browser), macOS 15
+    validations:
+      required: true

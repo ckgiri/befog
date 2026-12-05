@@ -1,0 +1,32 @@
+name: 🎯 Wrong detection
+description: befog flagged something that is not personal data, or missed something that is
+labels: [detection]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What went wrong?
+      options:
+        - False positive (masked or reported something harmless)
+        - Missed (left personal data or a secret visible)
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: A sample that shows it
+      description: Please use made-up values in the same format. Never paste real personal data or real secrets here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: how
+    attributes:
+      label: How you ran it
+      placeholder: "befog --check src, or befog(obj, { mode: 'fake' })"
