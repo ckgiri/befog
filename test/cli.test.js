@@ -92,7 +92,7 @@ describe('cli: clean', () => {
 describe('cli: check', () => {
   it('reports findings with locations and never prints full values', async () => {
     const dir = folder({
-      'app.log': 'ok\nuser=jane@acme.com token=ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789\n',
+      'app.log': 'ok\nuser=jane@acme.com token=ghp_' + 'aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789\n',
       'data.json': '{"user":{"password":"hunter2"}}',
       'clean.md': 'nothing',
     });

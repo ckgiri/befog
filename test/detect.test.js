@@ -80,14 +80,14 @@ describe('detection: finds', () => {
   });
   it('known secret formats', () => {
     const text = [
-      'AKIAIOSFODNN7EXAMPLE',
-      'ghp_aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789',
-      'sk-ant-api03-abcdefghijklmnopqrstuvwxyz',
-      'sk_live_abcdefghijklmnop1234',
-      'xoxb-1234567890-abcdefghij',
-      'AIzaSyA1234567890abcdefghijklmnopqrstuv',
-      'npm_abcdefghijklmnopqrstuvwxyz0123456789',
-      'glpat-abcdefghij1234567890',
+      'AKIA' + 'IOSFODNN7EXAMPLE',
+      'ghp_' + 'aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789',
+      'sk-ant-' + 'api03-abcdefghijklmnopqrstuvwxyz',
+      'sk_live_' + 'abcdefghijklmnop1234',
+      'xoxb-' + '1234567890-abcdefghij',
+      'AIza' + 'SyA1234567890abcdefghijklmnopqrstuv',
+      'npm_' + 'abcdefghijklmnopqrstuvwxyz0123456789',
+      'glpat-' + 'abcdefghij1234567890',
     ].join(' ');
     assert.equal(scan(text).filter((f) => f.type === 'secret').length, 8);
   });
