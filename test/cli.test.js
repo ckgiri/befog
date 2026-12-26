@@ -148,6 +148,7 @@ describe('cli: usage', () => {
     const cases = [
       [['--mode', 'nope'], /--mode must be/],
       [['--format', 'xml'], /--format must be/],
+      [['--mode', 'hash', '--key', ''], /--key needs a value/],
       [['-o', 'x', '-w', 'y'], /either --output or --write/],
       [[path.join(dir, 'a.txt'), path.join(dir, 'b.txt')], /add --write/],
       [[path.join(dir, 'missing.txt')], /Cannot read/],

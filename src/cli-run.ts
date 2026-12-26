@@ -203,6 +203,8 @@ export async function run(argv: string[], partialIO: Partial<CliIO> = {}): Promi
     }
     if (values.output !== undefined && values.write) throw new UsageError('Use either --output or --write, not both.');
 
+    // An unset shell variable gives an empty key. Hashes without a key can be found by guessing the values.
+    if (values.key?.trim() === '') throw new UsageError('--key needs a value.');
     const key = values.key ?? io.env.BEFOG_KEY;
     const options: Options & { format?: Format } = {
       ...(values.mode ? { mode: values.mode as Mode } : {}),

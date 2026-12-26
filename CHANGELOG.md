@@ -2,6 +2,12 @@
 
 All notable changes to befog are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- An empty `--key` is now an error. Before, `--mode hash` then made hashes without a key, even when `BEFOG_KEY` was set.
+
 ## [1.0.0] - 2026-12-05
 
 First public release.
